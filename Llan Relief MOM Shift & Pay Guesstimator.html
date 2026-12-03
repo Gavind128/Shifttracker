@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Llan Relief MOM • Shift & Pay Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            rail: {
+              950: '#080d1a',
+              900: '#0f172a',
+              800: '#1e293b',
+              700: '#334155',
+              orange: '#f97316',
+              amber: '#f59e0b',
+              teal: '#14b8a6',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar & mobile tap polish */
+    * { -webkit-tap-highlight-color: transparent; }
+    body { overscroll-behavior-y: contain; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-sheet { animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-orange-500 selection:text-white min-h-screen flex flex-col">
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 shadow-lg">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-md shadow-orange-500/20 shrink-0">
+          <!-- Railway Track / Signal SVG -->
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 3v18M16 3v18M5 7h14M5 12h14M5 17h14" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-white leading-tight">Llan Relief MOM</h1>
+          <p class="text-[11px] text-slate-400 font-medium">Line 2 • 24-Wk Cycle</p>
+        </div>
+      </div>
+
+      <!-- Quick Payroll Track Switcher Pill -->
+      <button id="headerTrackBtn" onclick="togglePayrollTrack()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition active:scale-95 bg-slate-800 border-slate-700 text-slate-200 hover:border-orange-500/50">
+        <span id="headerTrackDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="headerTrackLabel">Maintenance</span>
+        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-sm w-[92%] bg-emerald-600 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl border border-emerald-400/30 flex items-center justify-between gap-2">
+    <span id="toastMsg">Saved!</span>
+  </div>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-lg w-full mx-auto px-3.5 pt-3 pb-24">
+
+    <!-- ==================== TAB 1: ROSTER & LOG ==================== -->
+    <section id="tab-roster" class="space-y-3.5">
+      <!-- Upcoming Payday & Cycle Status Card -->
+      <div class="bg-gradient-to-br from-slate-900 to-slate-800/90 border border-slate-800 rounded-2xl p-3.5 shadow-md">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Next Payday (<span id="bannerTrackName">Maintenance</span>)</span>
+            <div class="flex items-baseline gap-2 mt-0.5">
+              <span id="bannerPaydayDate" class="text-base font-bold text-white">Fri 18 Dec 2026</span>
+              <span id="bannerPaydayCountdown" class="text-xs font-semibold text-orange-400">in 14 days</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">OT Cut-Off</span>
+            <p id="bannerCutoffDate" class="text-xs font-mono font-bold text-teal-400 mt-0.5">Sat 5 Dec 2026</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Week Navigator Controls -->
+      <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-2xl p-2">
+        <button onclick="shiftWeekOffset(-1)" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 transition" aria-label="Previous Week">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="text-center">
+          <div class="flex items-center justify-center gap-1.5">
+            <span id="weekRangeTitle" class="text-sm font-bold text-white">6 Dec – 12 Dec 2026</span>
+            <span id="rosterWeekBadge" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-md bg-orange-500/20 text-orange-300 border border-orange-500/30">Wk 21/24</span>
+          </div>
+          <div class="flex items-center justify-center gap-3 mt-1">
+            <button onclick="jumpToStart()" class="text-[11px] font-semibold text-slate-400 hover:text-white underline">6 Dec Start</button>
+            <span class="text-slate-700">•</span>
+            <button onclick="jumpToToday()" class="text-[11px] font-semibold text-orange-400 hover:text-orange-300 underline">Current Week</button>
+            <span class="text-slate-700">•</span>
+            <button onclick="jumpToJan3()" class="text-[11px] font-semibold text-slate-400 hover:text-white underline">3 Jan (Wk 1)</button>
+          </div>
+        </div>
+        <button onclick="shiftWeekOffset(1)" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 transition" aria-label="Next Week">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- Week Summary Strip -->
+      <div class="grid grid-cols-4 gap-1.5">
+        <div class="bg-slate-900/90 border border-slate-800/90 rounded-xl px-2 py-2 text-center">
+          <p class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Base Hrs</p>
+          <p id="wkBaseHrs" class="text-xs font-mono font-bold text-slate-100 mt-0.5">24.0h</p>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800/90 rounded-xl px-2 py-2 text-center">
+          <p class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Extra Hrs</p>
+          <p id="wkExtraHrs" class="text-xs font-mono font-bold text-orange-400 mt-0.5">+0.0h</p>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800/90 rounded-xl px-2 py-2 text-center">
+          <p class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Total Wk</p>
+          <p id="wkTotalHrs" class="text-xs font-mono font-bold text-teal-400 mt-0.5">24.0h</p>
+        </div>
+        <button type="button" onclick="switchTab('pay')" class="bg-amber-950/40 hover:bg-amber-900/40 border border-amber-500/30 rounded-xl px-2 py-2 text-center transition active:scale-95">
+          <p class="text-[9px] uppercase tracking-wider text-amber-300 font-semibold">Lieu Bank</p>
+          <p id="wkLieuBalance" class="text-xs font-mono font-extrabold text-amber-400 mt-0.5">0.0d</p>
+        </button>
+      </div>
+
+      <!-- 7-Day Interactive Roster Cards -->
+      <div id="daysContainer" class="space-y-2.5">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Quick Legend -->
+      <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-500"></span>Duties (12h)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>Bank Holiday</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-600"></span>Rest Day / Off</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-orange-500"></span>RDW / OT</span>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PAY GUESSTIMATOR ==================== -->
+    <section id="tab-pay" class="hidden space-y-3.5">
+      <!-- Pay Period Selector -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">4-Weekly Pay Period</span>
+          <span id="payTabTrackBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Maintenance Track</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="shiftPayPeriod(-1)" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="flex-1 text-center bg-slate-950/70 border border-slate-800 rounded-xl py-2 px-2">
+            <p class="text-[11px] text-slate-400 font-medium">Payday</p>
+            <p id="payPeriodPayday" class="text-base font-extrabold text-white">Fri 18 Dec 2026</p>
+            <p id="payPeriodCutoffWindow" class="text-[11px] font-mono text-teal-400 mt-0.5">OT Cut-off: Sat 5 Dec 2026</p>
+          </div>
+          <button onclick="shiftPayPeriod(1)" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Highlighted Net Take-Home Hero Card -->
+      <div class="bg-gradient-to-br from-emerald-950/90 via-slate-900 to-slate-900 border border-emerald-500/30 rounded-2xl p-4 shadow-lg">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-emerald-400">Estimated Net Take-Home</p>
+            <p id="estNetPay" class="text-3xl font-mono font-extrabold text-white mt-1 tracking-tight">£0.00</p>
+            <p class="text-[11px] text-slate-400 mt-1">After est. Income Tax, NI &amp; RPS Pension</p>
+          </div>
+          <div class="text-right bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2">
+            <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Gross Pay</p>
+            <p id="estGrossPayTop" class="text-sm font-mono font-bold text-slate-200 mt-0.5">£0.00</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lieu Day Bank Tracker Card -->
+      <div class="bg-gradient-to-r from-amber-950/50 via-slate-900 to-slate-900 border border-amber-500/30 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <p class="text-xs font-bold uppercase tracking-wider text-amber-300">Bank Holiday Lieu Day Bank</p>
+          </div>
+          <p id="lieuBreakdownText" class="text-[11px] text-slate-400 mt-1">0 starting + 0 earned (LROP) − 0 taken</p>
+        </div>
+        <div class="text-right bg-slate-950/80 border border-amber-500/30 rounded-xl px-3.5 py-2 shrink-0">
+          <p id="lieuBalanceDays" class="text-lg font-mono font-extrabold text-amber-400 leading-none">0.0</p>
+          <p id="lieuBalanceHours" class="text-[10px] font-mono text-slate-400 mt-1">0 hrs</p>
+        </div>
+      </div>
+
+      <!-- Itemized Payslip Breakdown -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-800/60 border-b border-slate-800 flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Payslip Guesstimate Breakdown</h2>
+          <span id="baseHourlyBadge" class="text-[11px] font-mono text-slate-400">Base: £0.00/hr</span>
+        </div>
+        <div class="p-4 space-y-2.5 text-sm">
+          <div class="flex justify-between items-center">
+            <span class="text-slate-300">4-Weekly Base Salary <span class="text-xs text-slate-500">(Annual ÷ 13)</span></span>
+            <span id="slipBasePay" class="font-mono font-semibold text-white">£0.00</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-300">Flexibility Enhancement <span id="slipFlexPctLabel" class="text-xs text-teal-400 font-semibold">(4.0%)</span></span>
+            <span id="slipFlexPay" class="font-mono font-semibold text-teal-300">+£0.00</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-300">Rest Day Working <span id="slipRdwInfo" class="text-xs text-orange-400 font-semibold">(0h @ 1.5x)</span></span>
+            <span id="slipRdwPay" class="font-mono font-semibold text-orange-300">+£0.00</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-300">Bank Hol HROP (2.5x) <span id="slipHropInfo" class="text-xs text-yellow-400 font-semibold">(0h)</span></span>
+            <span id="slipHropPay" class="font-mono font-semibold text-yellow-300">+£0.00</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-300">Bank Hol LROP (1.5x+Lieu) <span id="slipLropInfo" class="text-xs text-amber-400 font-semibold">(0h)</span></span>
+            <span id="slipLropPay" class="font-mono font-semibold text-amber-300">+£0.00</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-300">Overtime / Overruns <span id="slipOtInfo" class="text-xs text-amber-400 font-semibold">(0h)</span></span>
+            <span id="slipOtPay" class="font-mono font-semibold text-amber-300">+£0.00</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-300">Night / Special Allowances <span id="slipAllowInfo" class="text-xs text-purple-400 font-semibold">(0h)</span></span>
+            <span id="slipAllowPay" class="font-mono font-semibold text-purple-300">+£0.00</span>
+          </div>
+
+          <div class="border-t border-slate-800 pt-2.5 flex justify-between items-center font-bold">
+            <span class="text-white">Total Estimated Gross</span>
+            <span id="slipTotalGross" class="font-mono text-base text-white">£0.00</span>
+          </div>
+
+          <!-- Deductions Block -->
+          <div class="pt-2 space-y-1.5 text-xs border-t border-slate-800/80">
+            <p class="text-[10px] uppercase tracking-wider font-bold text-slate-500 mb-1">Estimated Deductions</p>
+            <div class="flex justify-between text-slate-400">
+              <span>RPS Pension Contribution (<span id="slipPenPct">7.5</span>%)</span>
+              <span id="slipPenDed" class="font-mono text-rose-400">-£0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-400">
+              <span>PAYE Income Tax <span id="slipTaxNote">(Est. UK Band)</span></span>
+              <span id="slipTaxDed" class="font-mono text-rose-400">-£0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-400">
+              <span>National Insurance (8% / 2%)</span>
+              <span id="slipNiDed" class="font-mono text-rose-400">-£0.00</span>
+            </div>
+            <div id="slipOtherDedRow" class="flex justify-between text-slate-400 hidden">
+              <span>Other Fixed Deductions (Union / BUPA etc.)</span>
+              <span id="slipOtherDed" class="font-mono text-rose-400">-£0.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Logged Extra Shifts Included in This Pay Period -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-800/60 border-b border-slate-800 flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Extra Shifts in This Payday</h3>
+          <span id="periodLogsCount" class="text-xs font-mono font-bold text-orange-400">0 entries</span>
+        </div>
+        <div id="periodLogsList" class="divide-y divide-slate-800/80">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PAY SETTINGS & BACKUP ==================== -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <!-- Payroll Track Selection -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-orange-400">1. Payroll Schedule &amp; Cut-Off</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="setTrackMaintBtn" onclick="setPayrollTrack('maintenance')" class="p-3 rounded-xl border text-left transition">
+            <p class="text-xs font-bold text-white">Maintenance</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Fri 18 Dec 2026 (4-wkly)</p>
+          </button>
+          <button id="setTrackOpsBtn" onclick="setPayrollTrack('operations')" class="p-3 rounded-xl border text-left transition">
+            <p class="text-xs font-bold text-white">Operations</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Fri 4 Dec 2026 (4-wkly)</p>
+          </button>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Overtime Cut-off (Days Before Friday Payday)</label>
+          <div class="flex items-center gap-3">
+            <input type="number" id="cfgCutoffDays" min="0" max="27" step="1" onchange="saveSettingsFromForm()" class="w-24 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono text-white focus:border-orange-500 focus:outline-none" />
+            <span class="text-xs text-slate-400">Default <strong class="text-slate-200">13 days</strong> = Saturday 2 weeks before payday. Any RDW/OT after cut-off rolls into the next payday.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Salary, 4% Flexibility & Overtime Rates -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-orange-400">2. Salary &amp; Enhancement Rates</h2>
+          <span class="text-[10px] text-slate-500">Saved locally on device</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Annual Base Salary (£)</label>
+            <input type="number" id="cfgAnnualSalary" step="100" onchange="saveSettingsFromForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Contracted Hrs / Wk</label>
+            <input type="number" id="cfgContractHours" step="0.5" onchange="saveSettingsFromForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Flexibility Enhancement (%)</label>
+            <input type="number" id="cfgFlexPct" step="0.1" onchange="saveSettingsFromForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">RDW Multiplier (x)</label>
+            <input type="number" id="cfgRdwMult" step="0.05" onchange="saveSettingsFromForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Standard OT Multiplier (x)</label>
+            <input type="number" id="cfgOtMult" step="0.05" onchange="saveSettingsFromForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Night Enhancement (%)</label>
+            <input type="number" id="cfgNightPct" step="1" onchange="saveSettingsFromForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Starting Lieu Days Balance</label>
+            <input type="number" id="cfgStartingLieuDays" step="0.5" onchange="saveSettingsFromForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Hours per Lieu Day</label>
+            <input type="number" id="cfgLieuDayHours" step="0.5" onchange="saveSettingsFromForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2.5 pt-1 cursor-pointer">
+          <input type="checkbox" id="cfgFlexInHourly" onchange="saveSettingsFromForm()" class="w-4 h-4 rounded accent-orange-500" />
+          <span class="text-xs text-slate-300">Include 4% Flexibility Enhancement in hourly OT/RDW rate</span>
+        </label>
+      </div>
+
+      <!-- Deductions & Tax Guesstimator -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-orange-400">3. Tax, NI &amp; Pension Guesstimator</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">RPS Pension (%)</label>
+            <input type="number" id="cfgPensionPct" step="0.1" onchange="saveSettingsFromForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Other 4-Wkly Deductions (£)</label>
+            <input type="number" id="cfgOtherDed" step="1" onchange="saveSettingsFromForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Income Tax Calculation Mode</label>
+          <select id="cfgTaxMode" onchange="saveSettingsFromForm()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:border-orange-500 focus:outline-none">
+            <option value="auto">Auto UK Tax Bands (1257L Personal Allowance + 20% / 40%)</option>
+            <option value="basic20">Flat 20% Basic Rate (after £967/period allowance)</option>
+            <option value="higher40">Flat 40% Higher Rate Marginal</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Backup & Restore -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-teal-400">4. Local Data &amp; JSON Backup</h2>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          All shifts, overtime logs, and pay settings stay <strong>100% private in your Pixel's local storage</strong>. Export a JSON backup periodically to save in Google Drive.
+        </p>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button onclick="exportBackupJSON()" class="flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-500 active:scale-95 text-white font-semibold text-xs py-3 px-3 rounded-xl transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Export Backup
+          </button>
+          <label class="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 font-semibold text-xs py-3 px-3 rounded-xl transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            Import Backup
+            <input type="file" id="importFileInput" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-2 pb-safe">
+    <div class="max-w-lg mx-auto grid grid-cols-3 gap-1 py-1.5">
+      <button onclick="switchTab('roster')" id="nav-roster" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-orange-400 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span class="text-[11px] font-bold">Roster &amp; Log</span>
+      </button>
+      <button onclick="switchTab('pay')" id="nav-pay" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[11px] font-bold">Pay Estimate</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[11px] font-bold">Pay Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== BOTTOM SHEET MODAL FOR LOGGING SHIFT / OT ==================== -->
+  <div id="logModalBackdrop" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center" onclick="closeLogModal(event)">
+    <div id="logModalSheet" class="animate-sheet w-full max-w-lg bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <!-- Drag Handle -->
+      <div class="w-10 h-1 bg-slate-700 rounded-full mx-auto sm:hidden"></div>
+
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="modalRosterBadge" class="inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">Duties (12 hrs)</span>
+            <span id="modalBankHolBadge" class="hidden inline-block px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded bg-amber-400/20 text-amber-300 border border-amber-400/40">Bank Holiday</span>
+          </div>
+          <h3 id="modalDateTitle" class="text-lg font-extrabold text-white mt-1">Friday, 11 Dec 2026</h3>
+          <p id="modalPaydayInfo" class="text-xs text-teal-400 font-medium mt-0.5">Lands in Payday: Fri 18 Dec 2026</p>
+        </div>
+        <button onclick="closeLogModal()" class="p-2 rounded-full bg-slate-800 text-slate-400 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Quick Preset Buttons -->
+      <div>
+        <label class="block text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-1.5">Quick Tap Presets</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="applyPreset('BH_HROP', 12)" class="py-2 px-3 rounded-xl bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 text-yellow-300 text-xs font-bold text-left transition active:scale-95">
+            Bank Hol: HROP (2.5x)<br><span class="text-[10px] font-normal text-yellow-200/70">Higher Rate of Pay (12h)</span>
+          </button>
+          <button type="button" onclick="applyPreset('BH_LROP', 12)" class="py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold text-left transition active:scale-95">
+            Bank Hol: LROP (1.5x)<br><span class="text-[10px] font-normal text-amber-200/70">Lower Rate + 1 Lieu Day</span>
+          </button>
+          <button type="button" onclick="applyPreset('RDW', 12)" class="py-2 px-3 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/40 text-orange-300 text-xs font-bold text-left transition active:scale-95">
+            + Rest Day Work (12h)<br><span class="text-[10px] font-normal text-orange-200/70">Paid at 1.5x RDW rate</span>
+          </button>
+          <button type="button" onclick="applyPreset('OT', 2)" class="py-2 px-3 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/40 text-blue-300 text-xs font-bold text-left transition active:scale-95">
+            + Shift Overrun (2h)<br><span class="text-[10px] font-normal text-blue-200/70">Standard OT multiplier</span>
+          </button>
+          <button type="button" onclick="applyPreset('NIGHT', 12)" class="py-2 px-3 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 text-xs font-bold text-left transition active:scale-95">
+            + Night Enhancement (12h)<br><span class="text-[10px] font-normal text-purple-200/70">Night turn uplift on shift</span>
+          </button>
+          <button type="button" onclick="applyPreset('LIEU_TAKEN', 12)" class="py-2 px-3 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/40 text-teal-300 text-xs font-bold text-left transition active:scale-95">
+            Take Lieu Day (-1d)<br><span class="text-[10px] font-normal text-teal-200/70">Deducts 1 day from bank</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Custom Entry Form -->
+      <div class="space-y-3 pt-1 border-t border-slate-800">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Entry Type</label>
+            <select id="modalLogType" onchange="onModalTypeChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:border-orange-500 focus:outline-none">
+              <option value="BH_HROP">Bank Hol – HROP (2.5x)</option>
+              <option value="BH_LROP">Bank Hol – LROP (1.5x + Lieu)</option>
+              <option value="RDW">Rest Day Working (1.5x)</option>
+              <option value="OT">Overtime / Overrun</option>
+              <option value="NIGHT">Night Turn Enhancement</option>
+              <option value="LIEU_TAKEN">Lieu Day Taken (-1 Day)</option>
+              <option value="LEAVE">Annual Leave / Swap / Note</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Hours Worked / Taken</label>
+            <input type="number" id="modalLogHours" step="0.25" min="0" max="24" oninput="updateModalEstPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-mono text-white focus:border-orange-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Bank Holiday Rostered vs Rest Day Basis Selector -->
+        <div id="modalBhBasisBox" class="hidden bg-amber-950/30 border border-amber-500/30 rounded-xl p-3 space-y-1.5">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">Bank Holiday Pay Basis</label>
+          <select id="modalBhBasis" onchange="updateModalEstPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white focus:border-amber-400 focus:outline-none">
+            <option value="rostered">Rostered Duty (Base covers 1.0x → adds +1.5x HROP / +0.5x LROP)</option>
+            <option value="standalone">Rest Day / Extra Turn (Adds full 2.5x HROP / full 1.5x LROP)</option>
+          </select>
+          <p id="modalBhBasisHint" class="text-[11px] text-amber-200/80 leading-snug"></p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Notes / Duty Covered (Optional)</label>
+          <input type="text" id="modalLogNote" placeholder="e.g. Llandudno Junction cover / late train overrun" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-slate-600 focus:border-orange-500 focus:outline-none" />
+        </div>
+
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+          <span class="text-xs text-slate-400">Estimated Gross Addition:</span>
+          <span id="modalEstValue" class="text-sm font-mono font-bold text-emerald-400">+£0.00</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2.5 pt-1">
+        <button id="modalDeleteBtn" type="button" onclick="deleteCurrentLog()" class="hidden px-4 py-3 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-800/70 text-rose-300 text-xs font-bold transition">
+          Clear
+        </button>
+        <button type="button" onclick="saveCurrentLog()" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 active:scale-98 text-slate-950 font-extrabold text-sm shadow-lg shadow-orange-500/20 transition">
+          Save Entry
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. MASTER 24-WEEK ROSTER DATA (Llan Relief MOM - Line 2)
+    //    Anchor: Sunday 6 Dec 2026 = Roster Week 21 (index 20)
+    //    Sunday 3 Jan 2027 = Roster Week 1 (index 0)
+    // =========================================================================
+    const ROSTER_24_WEEKS = [
+      ['SO', 'RD', 'RD', 'RD', 'RD', 'SP', 'SP'],     // Wk 1 (3 Jan 2027)
+      ['SO', 'SP', 'RD', 'RD', 'SP', 'SP', 'SP'],     // Wk 2
+      ['SO', 'RD', 'SB', 'SP', 'SP', 'RD', 'RD'],     // Wk 3
+      ['SO', 'SP', 'SP', 'SP', 'RD', 'RD', 'RD'],     // Wk 4
+      ['SO', 'RD', 'RD', 'RD', 'RD', 'SP', 'SP'],     // Wk 5
+      ['SO', 'SP', 'RD', 'RD', 'SP', 'SP', 'SP'],     // Wk 6
+      ['SO', 'RD', 'SP', 'SP', 'RD', 'RD', 'RD'],     // Wk 7
+      ['SO', 'SP', 'SP', 'SP', 'RD', 'RD', 'RD'],     // Wk 8
+      ['SO', 'RD', 'RD', 'RD', 'RD', 'SP', 'SP'],     // Wk 9
+      ['SO', 'SP_01', 'RD', 'RD', 'SP', 'SP', 'SP'],  // Wk 10
+      ['SO', 'RD', 'SP', 'SP', 'SP', 'RD', 'RD'],     // Wk 11
+      ['SO', 'SP', 'SP', 'SP', 'RD', 'RD', 'RD'],     // Wk 12
+      ['SO', 'RD', 'RD', 'RD', 'RD', 'SP', 'SP'],     // Wk 13
+      ['SO', 'SP', 'RD', 'RD', 'SP', 'SP', 'SP'],     // Wk 14
+      ['SO', 'RD', 'SB', 'SP', 'SP', 'RD', 'RD'],     // Wk 15
+      ['SO', 'SP', 'SP', 'SP', 'RD', 'RD', 'RD'],     // Wk 16
+      ['SO', 'RD', 'RD', 'RD', 'RD', 'SP', 'SP'],     // Wk 17
+      ['SO', 'SP', 'RD', 'RD', 'SP', 'SP', 'SP'],     // Wk 18
+      ['SO', 'RD', 'SP', 'SP', 'RD', 'RD', 'RD'],     // Wk 19
+      ['SO', 'SP', 'SP', 'SP', 'RD', 'RD', 'RD'],     // Wk 20
+      ['SO', 'RD', 'RD', 'RD', 'RD', 'SP', 'SP'],     // Wk 21 (6 Dec 2026)
+      ['SO', 'SP', 'RD', 'RD', 'SP', 'SP', 'SP'],     // Wk 22
+      ['SO', 'RD', 'SP', 'SP', 'SP', 'RD', 'RD'],     // Wk 23
+      ['SO', 'SP', 'SP', 'SP', 'RD', 'RD', 'RD']      // Wk 24
+    ];
+
+    const SHIFT_META = {
+      'SO':    { label: 'Sunday Off',           short: 'Off',    hours: 0,  badgeBg: 'bg-slate-800 text-slate-400 border-slate-700', accent: 'border-l-slate-700' },
+      'RD':    { label: 'Rest Day',             short: 'RD',     hours: 0,  badgeBg: 'bg-slate-800 text-slate-300 border-slate-700', accent: 'border-l-slate-600' },
+      'SP':    { label: 'Duties (12 hrs)',      short: 'Duties', hours: 12, badgeBg: 'bg-blue-500/20 text-blue-300 border-blue-500/30', accent: 'border-l-blue-500' },
+      'SB':    { label: 'Safety Briefing (12h)',short: 'Brief',  hours: 12, badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30', accent: 'border-l-amber-500' },
+      'SP_01': { label: 'Duties (Unallocated)', short: 'Unalloc',hours: 0,  badgeBg: 'bg-slate-800 text-amber-300/80 border-amber-500/30', accent: 'border-l-amber-500/50' }
+    };
+
+    const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const FULL_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    // Official England & Wales Bank Holidays (2026 - 2028)
+    const BANK_HOLIDAYS_EW = {
+      // 2026
+      '2026-12-25': 'Christmas Day',
+      '2026-12-28': 'Boxing Day (Substitute)',
+      // 2027
+      '2027-01-01': "New Year's Day",
+      '2027-03-26': 'Good Friday',
+      '2027-03-29': 'Easter Monday',
+      '2027-05-03': 'Early May Bank Holiday',
+      '2027-05-31': 'Spring Bank Holiday',
+      '2027-08-30': 'Summer Bank Holiday',
+      '2027-12-27': 'Christmas Day (Substitute)',
+      '2027-12-28': 'Boxing Day (Substitute)',
+      // 2028
+      '2028-01-03': "New Year's Day (Substitute)",
+      '2028-04-14': 'Good Friday',
+      '2028-04-17': 'Easter Monday',
+      '2028-05-01': 'Early May Bank Holiday',
+      '2028-05-29': 'Spring Bank Holiday',
+      '2028-08-28': 'Summer Bank Holiday',
+      '2028-12-25': 'Christmas Day',
+      '2028-12-26': 'Boxing Day'
+    };
+
+    // Anchor Dates (UTC midnight helpers to prevent DST drift)
+    const ANCHOR_START_UTC = Date.UTC(2026, 11, 6);  // Sunday 6 Dec 2026 (Roster Wk 21)
+    const ANCHOR_OPS_PAYDAY_UTC = Date.UTC(2026, 11, 4);   // Friday 4 Dec 2026
+    const ANCHOR_MAINT_PAYDAY_UTC = Date.UTC(2026, 11, 18); // Friday 18 Dec 2026
+    const MS_PER_DAY = 86400000;
+
+    // =========================================================================
+    // 2. STATE & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'llan_mom_line2_tracker_v1';
+
+    const DEFAULT_SETTINGS = {
+      payrollTrack: 'maintenance', // 'maintenance' (18 Dec 2026) | 'operations' (4 Dec 2026)
+      cutoffDays: 13,              // Days before Friday payday when OT cuts off (13 = Sat 2 wks prior)
+      annualSalary: 44000,         // Editable annual base salary (£)
+      contractHours: 35,           // Contracted weekly hours for hourly rate derivation
+      flexPct: 4.0,                // 4% flexibility enhancement
+      rdwMult: 1.5,                // 1.5x Rest Day Working
+      otMult: 1.25,                // 1.25x standard overtime
+      nightPct: 25,                // Optional night shift enhancement %
+      startingLieuDays: 0,         // Manual opening balance of Lieu Days
+      lieuDayHours: 12,            // Standard shift length for 1 Lieu Day (12 hrs)
+      flexInHourly: true,          // Whether 4% enhancement is included in hourly OT/RDW rate
+      pensionPct: 7.5,             // RPS Pension %
+      otherDed: 0,                 // Other 4-weekly fixed deductions (£)
+      taxMode: 'auto'              // 'auto' | 'basic20' | 'higher40'
+    };
+
+    let appState = {
+      settings: { ...DEFAULT_SETTINGS },
+      logs: {} // Keyed by 'YYYY-MM-DD' -> { type: 'RDW'|'OT'|'NIGHT'|'BH_HROP'|'BH_LROP'|'LIEU_TAKEN'|'LEAVE', hours: number, bhBasis?: 'rostered'|'standalone', note: string }
+    };
+
+    let currentWeekOffset = 0; // Weeks relative to Sunday 6 Dec 2026
+    let selectedPayPeriodIndex = 0; // 4-weekly periods relative to anchor payday
+    let activeModalDateStr = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState.settings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
+          appState.logs = parsed.logs || {};
+        }
+      } catch (e) {
+        console.error('Error reading localStorage:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Warning: Could not save to browser storage');
+      }
+    }
+
+    // =========================================================================
+    // 3. DATE & ROSTER CALCULATIONS
+    // =========================================================================
+    function utcDateFromStr(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return Date.UTC(y, m - 1, d);
+    }
+
+    function strFromUtc(utcMs) {
+      const d = new Date(utcMs);
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatShortDate(utcMs) {
+      const d = new Date(utcMs);
+      return `${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+    }
+
+    function formatDayDate(utcMs) {
+      const d = new Date(utcMs);
+      return `${DAY_NAMES[d.getUTCDay()]} ${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]}`;
+    }
+
+    function getTodayUtc() {
+      const now = new Date();
+      return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function getRosterInfoForUtc(utcMs) {
+      const diffDays = Math.floor((utcMs - ANCHOR_START_UTC) / MS_PER_DAY);
+      const weekOffset = Math.floor(diffDays / 7);
+      const dayOfWeek = ((diffDays % 7) + 7) % 7; // 0 = Sun .. 6 = Sat
+      // 6 Dec 2026 (weekOffset 0) is Roster Week 21 (index 20)
+      const rosterIdx = (((20 + weekOffset) % 24) + 24) % 24;
+      const code = ROSTER_24_WEEKS[rosterIdx][dayOfWeek];
+      return {
+        rosterWeekNum: rosterIdx + 1,
+        dayOfWeek,
+        code,
+        meta: SHIFT_META[code]
+      };
+    }
+
+    // Determine which Payday (UTC ms) an overtime/extra shift on `shiftUtcMs` belongs to
+    function getPaydayForShiftUtc(shiftUtcMs) {
+      const anchorPayday = appState.settings.payrollTrack === 'operations'
+        ? ANCHOR_OPS_PAYDAY_UTC
+        : ANCHOR_MAINT_PAYDAY_UTC;
+      const cutoffLeadMs = (Number(appState.settings.cutoffDays) || 0) * MS_PER_DAY;
+
+      // For period k, payday = anchorPayday + k * 28 days
+      // Cut-off for period k = payday - cutoffLeadMs (inclusive up to end of that cut-off day)
+      // We want smallest k where shiftUtcMs <= (anchorPayday + k * 28 * MS_PER_DAY - cutoffLeadMs)
+      const minPaydayUtc = shiftUtcMs + cutoffLeadMs;
+      const k = Math.ceil((minPaydayUtc - anchorPayday) / (28 * MS_PER_DAY));
+      return {
+        periodIndex: k,
+        paydayUtc: anchorPayday + k * 28 * MS_PER_DAY,
+        cutoffUtc: anchorPayday + k * 28 * MS_PER_DAY - cutoffLeadMs
+      };
+    }
+
+    function getPeriodBounds(periodIndex) {
+      const anchorPayday = appState.settings.payrollTrack === 'operations'
+        ? ANCHOR_OPS_PAYDAY_UTC
+        : ANCHOR_MAINT_PAYDAY_UTC;
+      const cutoffLeadMs = (Number(appState.settings.cutoffDays) || 0) * MS_PER_DAY;
+      const paydayUtc = anchorPayday + periodIndex * 28 * MS_PER_DAY;
+      const cutoffUtc = paydayUtc - cutoffLeadMs;
+      const prevCutoffUtc = cutoffUtc - 28 * MS_PER_DAY;
+      return {
+        periodIndex,
+        paydayUtc,
+        cutoffUtc,
+        windowStartUtc: prevCutoffUtc + MS_PER_DAY,
+        windowEndUtc: cutoffUtc
+      };
+    }
+
+    function getDefaultUpcomingPeriodIndex() {
+      const todayUtc = getTodayUtc();
+      const anchorPayday = appState.settings.payrollTrack === 'operations'
+        ? ANCHOR_OPS_PAYDAY_UTC
+        : ANCHOR_MAINT_PAYDAY_UTC;
+      return Math.ceil((todayUtc - anchorPayday) / (28 * MS_PER_DAY));
+    }
+
+    // =========================================================================
+    // 4. PAY & ENHANCEMENT ENGINE
+    // =========================================================================
+    function getHourlyRates() {
+      const s = appState.settings;
+      const annual = Number(s.annualSalary) || 0;
+      const wkHours = Number(s.contractHours) || 35;
+      const flexFactor = 1 + ((Number(s.flexPct) || 0) / 100);
+
+      // Standard railway 4-weekly base = Annual / 13
+      const fourWeeklyBase = annual / 13;
+      const fourWeeklyFlex = fourWeeklyBase * ((Number(s.flexPct) || 0) / 100);
+
+      // Base hourly rate = Annual / (52.142857 * contracted weekly hours)
+      const rawHourly = annual / ((365 / 7) * wkHours);
+      const effectiveHourly = s.flexInHourly ? rawHourly * flexFactor : rawHourly;
+
+      return {
+        fourWeeklyBase,
+        fourWeeklyFlex,
+        rawHourly,
+        effectiveHourly,
+        rdwHourly: effectiveHourly * (Number(s.rdwMult) || 1.5),
+        otHourly: effectiveHourly * (Number(s.otMult) || 1.25),
+        nightUpliftHourly: effectiveHourly * ((Number(s.nightPct) || 0) / 100)
+      };
+    }
+
+    function calculateEntryGross(entry) {
+      if (!entry || !entry.hours) return 0;
+      const rates = getHourlyRates();
+      const hrs = Number(entry.hours) || 0;
+      if (entry.type === 'RDW') return hrs * rates.rdwHourly;
+      if (entry.type === 'OT') return hrs * rates.otHourly;
+      if (entry.type === 'NIGHT') return hrs * rates.nightUpliftHourly;
+      if (entry.type === 'BH_HROP') {
+        // Rostered duty already has 1.0x in base salary -> +1.5x uplift = 2.5x total. Standalone RDW -> full 2.5x.
+        const mult = entry.bhBasis === 'standalone' ? 2.5 : 1.5;
+        return hrs * rates.effectiveHourly * mult;
+      }
+      if (entry.type === 'BH_LROP') {
+        // Rostered duty already has 1.0x in base salary -> +0.5x uplift = 1.5x total + 1 Lieu Day. Standalone -> full 1.5x + 1 Lieu Day.
+        const mult = entry.bhBasis === 'standalone' ? 1.5 : 0.5;
+        return hrs * rates.effectiveHourly * mult;
+      }
+      return 0;
+    }
+
+    function calculateLieuBalance() {
+      const startDays = Number(appState.settings.startingLieuDays) || 0;
+      const hrsPerDay = Math.max(1, Number(appState.settings.lieuDayHours) || 12);
+      let earnedDays = 0;
+      let takenDays = 0;
+
+      Object.values(appState.logs).forEach(entry => {
+        if (!entry) return;
+        const hrs = Number(entry.hours) || hrsPerDay;
+        if (entry.type === 'BH_LROP') {
+          earnedDays += hrs / hrsPerDay;
+        } else if (entry.type === 'LIEU_TAKEN') {
+          takenDays += hrs / hrsPerDay;
+        }
+      });
+
+      const balanceDays = startDays + earnedDays - takenDays;
+      return {
+        startDays,
+        earnedDays,
+        takenDays,
+        balanceDays,
+        balanceHours: balanceDays * hrsPerDay
+      };
+    }
+
+    function estimateDeductions(grossFourWeekly) {
+      const s = appState.settings;
+      const pensionPct = (Number(s.pensionPct) || 0) / 100;
+      const pension = grossFourWeekly * pensionPct;
+      const taxablePay = Math.max(0, grossFourWeekly - pension);
+
+      // UK 2026/27 4-weekly thresholds (Annual / 13)
+      const pa4Wk = 12570 / 13;       // ~£966.92 per 4 weeks
+      const higher4Wk = 50270 / 13;   // ~£3,866.92 per 4 weeks
+
+      let tax = 0;
+      if (s.taxMode === 'higher40') {
+        tax = taxablePay * 0.40;
+      } else if (s.taxMode === 'basic20') {
+        tax = Math.max(0, taxablePay - pa4Wk) * 0.20;
+      } else {
+        // Auto UK bands
+        if (taxablePay > pa4Wk) {
+          const basicSlice = Math.min(taxablePay, higher4Wk) - pa4Wk;
+          tax += Math.max(0, basicSlice) * 0.20;
+        }
+        if (taxablePay > higher4Wk) {
+          tax += (taxablePay - higher4Wk) * 0.40;
+        }
+      }
+
+      // UK Employee NI (8% between £967 and £3,867 per 4 weeks, 2% above)
+      let ni = 0;
+      if (grossFourWeekly > pa4Wk) {
+        const mainNiSlice = Math.min(grossFourWeekly, higher4Wk) - pa4Wk;
+        ni += Math.max(0, mainNiSlice) * 0.08;
+      }
+      if (grossFourWeekly > higher4Wk) {
+        ni += (grossFourWeekly - higher4Wk) * 0.02;
+      }
+
+      const otherDed = Number(s.otherDed) || 0;
+      const net = Math.max(0, grossFourWeekly - pension - tax - ni - otherDed);
+      return { pension, tax, ni, otherDed, net };
+    }
+
+    // =========================================================================
+    // 5. UI RENDERING: ROSTER & LOG TAB
+    // =========================================================================
+    function renderHeaderAndBanner() {
+      const isOps = appState.settings.payrollTrack === 'operations';
+      const trackLabel = isOps ? 'Operations' : 'Maintenance';
+      document.getElementById('headerTrackLabel').textContent = trackLabel;
+      document.getElementById('headerTrackDot').className = `w-2 h-2 rounded-full ${isOps ? 'bg-teal-400' : 'bg-amber-400'}`;
+      document.getElementById('bannerTrackName').textContent = trackLabel;
+
+      const upcomingIdx = getDefaultUpcomingPeriodIndex();
+      const bounds = getPeriodBounds(upcomingIdx);
+      const todayUtc = getTodayUtc();
+      const daysUntilPayday = Math.round((bounds.paydayUtc - todayUtc) / MS_PER_DAY);
+
+      document.getElementById('bannerPaydayDate').textContent = `Fri ${formatShortDate(bounds.paydayUtc)}`;
+      if (daysUntilPayday === 0) {
+        document.getElementById('bannerPaydayCountdown').textContent = 'Today!';
+      } else if (daysUntilPayday === 1) {
+        document.getElementById('bannerPaydayCountdown').textContent = 'Tomorrow';
+      } else if (daysUntilPayday > 1) {
+        document.getElementById('bannerPaydayCountdown').textContent = `in ${daysUntilPayday} days`;
+      } else {
+        document.getElementById('bannerPaydayCountdown').textContent = `${Math.abs(daysUntilPayday)}d ago`;
+      }
+
+      const cutoffDateObj = new Date(bounds.cutoffUtc);
+      document.getElementById('bannerCutoffDate').textContent = `${DAY_NAMES[cutoffDateObj.getUTCDay()]} ${formatShortDate(bounds.cutoffUtc)}`;
+    }
+
+    function renderRosterWeek() {
+      renderHeaderAndBanner();
+      const weekStartUtc = ANCHOR_START_UTC + currentWeekOffset * 7 * MS_PER_DAY;
+      const weekEndUtc = weekStartUtc + 6 * MS_PER_DAY;
+      const firstDayInfo = getRosterInfoForUtc(weekStartUtc);
+
+      const startD = new Date(weekStartUtc);
+      const endD = new Date(weekEndUtc);
+      document.getElementById('weekRangeTitle').textContent =
+        `${startD.getUTCDate()} ${MONTH_NAMES[startD.getUTCMonth()]} – ${endD.getUTCDate()} ${MONTH_NAMES[endD.getUTCMonth()]} ${endD.getUTCFullYear()}`;
+      document.getElementById('rosterWeekBadge').textContent = `Wk ${firstDayInfo.rosterWeekNum}/24`;
+
+      const container = document.getElementById('daysContainer');
+      container.innerHTML = '';
+
+      let baseHrsSum = 0;
+      let extraHrsSum = 0;
+      const todayUtc = getTodayUtc();
+
+      for (let i = 0; i < 7; i++) {
+        const dayUtc = weekStartUtc + i * MS_PER_DAY;
+        const dateStr = strFromUtc(dayUtc);
+        const info = getRosterInfoForUtc(dayUtc);
+        const bhName = BANK_HOLIDAYS_EW[dateStr];
+        const log = appState.logs[dateStr];
+        const isToday = dayUtc === todayUtc;
+
+        baseHrsSum += info.meta.hours;
+        if (log && log.type !== 'LEAVE' && log.type !== 'LIEU_TAKEN') {
+          // Only add to extra hours worked if it was a rest day / extra turn or OT overrun
+          if (log.type === 'RDW' || log.type === 'OT' || ((log.type === 'BH_HROP' || log.type === 'BH_LROP') && log.bhBasis === 'standalone')) {
+            extraHrsSum += Number(log.hours) || 0;
+          }
+        }
+
+        // Build extra log badge if present
+        let logBadgeHtml = '';
+        if (log) {
+          const paydayInfo = getPaydayForShiftUtc(dayUtc);
+          const payShort = formatDayDate(paydayInfo.paydayUtc);
+          if (log.type === 'BH_HROP') {
+            const multTxt = log.bhBasis === 'standalone' ? '2.5x full' : '+1.5x uplift (2.5x tot)';
+            logBadgeHtml = `
+              <div class="mt-2 flex items-center justify-between bg-yellow-500/15 border border-yellow-500/40 rounded-lg px-2.5 py-1.5">
+                <span class="text-xs font-bold text-yellow-300">Bank Hol HROP (${log.hours}h • ${multTxt})</span>
+                <span class="text-[10px] font-mono text-yellow-200/80">Pay: ${payShort}</span>
+              </div>`;
+          } else if (log.type === 'BH_LROP') {
+            const multTxt = log.bhBasis === 'standalone' ? '1.5x full' : '+0.5x uplift (1.5x tot)';
+            logBadgeHtml = `
+              <div class="mt-2 flex items-center justify-between bg-amber-500/15 border border-amber-500/40 rounded-lg px-2.5 py-1.5">
+                <span class="text-xs font-bold text-amber-300">Bank Hol LROP (${log.hours}h • ${multTxt} +1 Lieu)</span>
+                <span class="text-[10px] font-mono text-amber-200/80">Pay: ${payShort}</span>
+              </div>`;
+          } else if (log.type === 'LIEU_TAKEN') {
+            logBadgeHtml = `
+              <div class="mt-2 flex items-center justify-between bg-teal-500/15 border border-teal-500/35 rounded-lg px-2.5 py-1.5">
+                <span class="text-xs font-bold text-teal-300">Lieu Day Taken (-${log.hours}h from bank)</span>
+                <span class="text-[10px] font-mono text-teal-200/80">Paid Leave</span>
+              </div>`;
+          } else if (log.type === 'RDW') {
+            logBadgeHtml = `
+              <div class="mt-2 flex items-center justify-between bg-orange-500/15 border border-orange-500/35 rounded-lg px-2.5 py-1.5">
+                <span class="text-xs font-bold text-orange-300">+ RDW (${log.hours}h @ ${appState.settings.rdwMult}x)</span>
+                <span class="text-[10px] font-mono text-orange-200/80">Pay: ${payShort}</span>
+              </div>`;
+          } else if (log.type === 'OT') {
+            logBadgeHtml = `
+              <div class="mt-2 flex items-center justify-between bg-amber-500/15 border border-amber-500/35 rounded-lg px-2.5 py-1.5">
+                <span class="text-xs font-bold text-amber-300">+ Overtime (${log.hours}h @ ${appState.settings.otMult}x)</span>
+                <span class="text-[10px] font-mono text-amber-200/80">Pay: ${payShort}</span>
+              </div>`;
+          } else if (log.type === 'NIGHT') {
+            logBadgeHtml = `
+              <div class="mt-2 flex items-center justify-between bg-purple-500/15 border border-purple-500/35 rounded-lg px-2.5 py-1.5">
+                <span class="text-xs font-bold text-purple-300">+ Night Uplift (${log.hours}h @ +${appState.settings.nightPct}%)</span>
+                <span class="text-[10px] font-mono text-purple-200/80">Pay: ${payShort}</span>
+              </div>`;
+          } else if (log.type === 'LEAVE') {
+            logBadgeHtml = `
+              <div class="mt-2 flex items-center justify-between bg-teal-500/15 border border-teal-500/30 rounded-lg px-2.5 py-1.5">
+                <span class="text-xs font-semibold text-teal-300">Leave / Swap Note</span>
+                <span class="text-[11px] text-teal-200/80 truncate max-w-[160px]">${escapeHtml(log.note || 'Recorded')}</span>
+              </div>`;
+          }
+          if (log.note && log.type !== 'LEAVE') {
+            logBadgeHtml += `<p class="text-[11px] text-slate-400 mt-1 pl-0.5 truncate">Note: ${escapeHtml(log.note)}</p>`;
+          }
+        }
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.onclick = () => openLogModal(dateStr);
+        const borderStyle = isToday
+          ? 'border-orange-500 ring-1 ring-orange-500/40'
+          : bhName
+            ? 'border-amber-500/50 bg-amber-950/15'
+            : 'border-slate-800';
+        const leftBar = bhName ? 'border-l-amber-400' : info.meta.accent;
+        card.className = `w-full text-left bg-slate-900 hover:bg-slate-800/90 active:scale-[0.99] border ${borderStyle} border-l-4 ${leftBar} rounded-xl p-3 transition shadow-xs`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-11 text-center shrink-0">
+                <p class="text-[11px] uppercase font-bold ${isToday ? 'text-orange-400' : bhName ? 'text-amber-300' : 'text-slate-400'}">${DAY_NAMES[info.dayOfWeek]}</p>
+                <p class="text-base font-extrabold text-white leading-tight">${new Date(dayUtc).getUTCDate()}</p>
+              </div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-sm font-bold text-slate-100">${info.meta.label}</span>
+                  ${isToday ? '<span class="px-1.5 py-0.2 text-[9px] font-extrabold uppercase bg-orange-500 text-slate-950 rounded">Today</span>' : ''}
+                  ${bhName ? `<span class="px-1.5 py-0.5 text-[9px] font-extrabold uppercase bg-amber-400/20 text-amber-300 border border-amber-400/40 rounded">BH: ${bhName}</span>` : ''}
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5 truncate">${bhName ? 'Tap to log HROP (2.5x) or LROP (1.5x + Lieu)' : 'Tap to log RDW, overtime or note'}</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${info.meta.badgeBg} shrink-0">
+              ${info.meta.short}
+            </span>
+          </div>
+          ${logBadgeHtml}
+        `;
+        container.appendChild(card);
+      }
+
+      const lieuStats = calculateLieuBalance();
+      document.getElementById('wkBaseHrs').textContent = `${baseHrsSum.toFixed(1)}h`;
+      document.getElementById('wkExtraHrs').textContent = `+${extraHrsSum.toFixed(1)}h`;
+      document.getElementById('wkTotalHrs').textContent = `${(baseHrsSum + extraHrsSum).toFixed(1)}h`;
+      document.getElementById('wkLieuBalance').textContent = `${lieuStats.balanceDays.toFixed(1)}d`;
+    }
+
+    // =========================================================================
+    // 6. UI RENDERING: PAY GUESSTIMATOR TAB
+    // =========================================================================
+    function renderPayGuesstimator() {
+      const isOps = appState.settings.payrollTrack === 'operations';
+      const badge = document.getElementById('payTabTrackBadge');
+      badge.textContent = isOps ? 'Operations Track' : 'Maintenance Track';
+      badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+        isOps ? 'bg-teal-500/20 text-teal-300 border-teal-500/30' : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+      }`;
+
+      const bounds = getPeriodBounds(selectedPayPeriodIndex);
+      document.getElementById('payPeriodPayday').textContent = `Fri ${formatShortDate(bounds.paydayUtc)}`;
+      const cutoffD = new Date(bounds.cutoffUtc);
+      document.getElementById('payPeriodCutoffWindow').textContent =
+        `OT Cut-off: ${DAY_NAMES[cutoffD.getUTCDay()]} ${formatShortDate(bounds.cutoffUtc)}`;
+
+      const rates = getHourlyRates();
+      document.getElementById('baseHourlyBadge').textContent = `OT Base: £${rates.effectiveHourly.toFixed(2)}/hr`;
+
+      // Update Lieu Day Bank card
+      const lieu = calculateLieuBalance();
+      document.getElementById('lieuBalanceDays').textContent = `${lieu.balanceDays.toFixed(1)}d`;
+      document.getElementById('lieuBalanceHours').textContent = `${lieu.balanceHours.toFixed(0)} hrs`;
+      document.getElementById('lieuBreakdownText').textContent =
+        `${lieu.startDays.toFixed(1)} start + ${lieu.earnedDays.toFixed(1)} earned (LROP) − ${lieu.takenDays.toFixed(1)} taken`;
+
+      // Gather all logged entries falling into selectedPayPeriodIndex
+      let rdwHrs = 0, rdwPay = 0;
+      let hropHrs = 0, hropPay = 0;
+      let lropHrs = 0, lropPay = 0;
+      let otHrs = 0, otPay = 0;
+      let nightHrs = 0, nightPay = 0;
+      const includedEntries = [];
+
+      Object.entries(appState.logs).forEach(([dateStr, entry]) => {
+        if (!entry || entry.type === 'LEAVE' || entry.type === 'LIEU_TAKEN') return;
+        const shiftUtc = utcDateFromStr(dateStr);
+        const payInfo = getPaydayForShiftUtc(shiftUtc);
+        if (payInfo.periodIndex === selectedPayPeriodIndex) {
+          const hrs = Number(entry.hours) || 0;
+          const gross = calculateEntryGross(entry);
+          if (entry.type === 'RDW') { rdwHrs += hrs; rdwPay += gross; }
+          else if (entry.type === 'BH_HROP') { hropHrs += hrs; hropPay += gross; }
+          else if (entry.type === 'BH_LROP') { lropHrs += hrs; lropPay += gross; }
+          else if (entry.type === 'OT') { otHrs += hrs; otPay += gross; }
+          else if (entry.type === 'NIGHT') { nightHrs += hrs; nightPay += gross; }
+          includedEntries.push({ dateStr, shiftUtc, entry, gross });
+        }
+      });
+
+      includedEntries.sort((a, b) => a.shiftUtc - b.shiftUtc);
+
+      const totalGross = rates.fourWeeklyBase + rates.fourWeeklyFlex + rdwPay + hropPay + lropPay + otPay + nightPay;
+      const ded = estimateDeductions(totalGross);
+
+      document.getElementById('estNetPay').textContent = formatGBP(ded.net);
+      document.getElementById('estGrossPayTop').textContent = formatGBP(totalGross);
+
+      document.getElementById('slipBasePay').textContent = formatGBP(rates.fourWeeklyBase);
+      document.getElementById('slipFlexPctLabel').textContent = `(${Number(appState.settings.flexPct).toFixed(1)}%)`;
+      document.getElementById('slipFlexPay').textContent = `+${formatGBP(rates.fourWeeklyFlex)}`;
+
+      document.getElementById('slipRdwInfo').textContent = `(${rdwHrs}h @ ${appState.settings.rdwMult}x)`;
+      document.getElementById('slipRdwPay').textContent = `+${formatGBP(rdwPay)}`;
+
+      document.getElementById('slipHropInfo').textContent = `(${hropHrs}h)`;
+      document.getElementById('slipHropPay').textContent = `+${formatGBP(hropPay)}`;
+
+      document.getElementById('slipLropInfo').textContent = `(${lropHrs}h)`;
+      document.getElementById('slipLropPay').textContent = `+${formatGBP(lropPay)}`;
+
+      document.getElementById('slipOtInfo').textContent = `(${otHrs}h @ ${appState.settings.otMult}x)`;
+      document.getElementById('slipOtPay').textContent = `+${formatGBP(otPay)}`;
+
+      document.getElementById('slipAllowInfo').textContent = `(${nightHrs}h)`;
+      document.getElementById('slipAllowPay').textContent = `+${formatGBP(nightPay)}`;
+
+      document.getElementById('slipTotalGross').textContent = formatGBP(totalGross);
+
+      document.getElementById('slipPenPct').textContent = Number(appState.settings.pensionPct).toFixed(1);
+      document.getElementById('slipPenDed').textContent = `-${formatGBP(ded.pension)}`;
+      document.getElementById('slipTaxDed').textContent = `-${formatGBP(ded.tax)}`;
+      document.getElementById('slipNiDed').textContent = `-${formatGBP(ded.ni)}`;
+
+      const otherRow = document.getElementById('slipOtherDedRow');
+      if (ded.otherDed > 0) {
+        otherRow.classList.remove('hidden');
+        document.getElementById('slipOtherDed').textContent = `-${formatGBP(ded.otherDed)}`;
+      } else {
+        otherRow.classList.add('hidden');
+      }
+
+      // Render included extra shift entries
+      document.getElementById('periodLogsCount').textContent = `${includedEntries.length} ${includedEntries.length === 1 ? 'entry' : 'entries'}`;
+      const listEl = document.getElementById('periodLogsList');
+      if (includedEntries.length === 0) {
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">No RDW, Bank Holiday, or overtime logged for this pay period yet.</div>`;
+      } else {
+        listEl.innerHTML = includedEntries.map(item => {
+          const typeMap = {
+            'RDW': `RDW (${item.entry.hours}h)`,
+            'BH_HROP': `BH HROP (${item.entry.hours}h • ${item.entry.bhBasis === 'standalone' ? '2.5x' : '+1.5x'})`,
+            'BH_LROP': `BH LROP (${item.entry.hours}h • ${item.entry.bhBasis === 'standalone' ? '1.5x' : '+0.5x'} +Lieu)`,
+            'OT': `Overtime (${item.entry.hours}h)`,
+            'NIGHT': `Night Uplift (${item.entry.hours}h)`
+          };
+          const typeLabel = typeMap[item.entry.type] || `${item.entry.type} (${item.entry.hours}h)`;
+          return `
+            <button type="button" onclick="openLogModal('${item.dateStr}')" class="w-full text-left px-4 py-3 hover:bg-slate-800/60 flex items-center justify-between gap-2 transition">
+              <div>
+                <p class="text-xs font-bold text-slate-200">${formatDayDate(item.shiftUtc)} • <span class="text-orange-400">${typeLabel}</span></p>
+                ${item.entry.note ? `<p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(item.entry.note)}</p>` : ''}
+              </div>
+              <span class="font-mono text-xs font-bold text-emerald-400">+${formatGBP(item.gross)}</span>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // 7. MODAL LOGGING INTERACTIONS
+    // =========================================================================
+    function openLogModal(dateStr) {
+      activeModalDateStr = dateStr;
+      const utcMs = utcDateFromStr(dateStr);
+      const info = getRosterInfoForUtc(utcMs);
+      const bhName = BANK_HOLIDAYS_EW[dateStr];
+      const paydayInfo = getPaydayForShiftUtc(utcMs);
+      const existing = appState.logs[dateStr];
+
+      const d = new Date(utcMs);
+      document.getElementById('modalDateTitle').textContent =
+        `${FULL_DAY_NAMES[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+      document.getElementById('modalRosterBadge').textContent = `Roster Wk ${info.rosterWeekNum}: ${info.meta.label}`;
+      document.getElementById('modalPaydayInfo').textContent =
+        `Lands in Payday: Fri ${formatShortDate(paydayInfo.paydayUtc)} (Cut-off: ${formatDayDate(paydayInfo.cutoffUtc)})`;
+
+      const bhBadgeEl = document.getElementById('modalBankHolBadge');
+      if (bhName) {
+        bhBadgeEl.textContent = `Bank Holiday: ${bhName}`;
+        bhBadgeEl.classList.remove('hidden');
+      } else {
+        bhBadgeEl.classList.add('hidden');
+      }
+
+      const isOffDay = info.code === 'RD' || info.code === 'SO' || info.code === 'SP_01';
+
+      if (existing) {
+        document.getElementById('modalLogType').value = existing.type;
+        document.getElementById('modalLogHours').value = existing.hours;
+        document.getElementById('modalBhBasis').value = existing.bhBasis || (isOffDay ? 'standalone' : 'rostered');
+        document.getElementById('modalLogNote').value = existing.note || '';
+        document.getElementById('modalDeleteBtn').classList.remove('hidden');
+      } else {
+        // Smart default: Bank Holiday -> BH_HROP 12h; Rest Day -> RDW 12h; Duties day -> OT 2h
+        if (bhName) {
+          document.getElementById('modalLogType').value = 'BH_HROP';
+          document.getElementById('modalLogHours').value = 12;
+        } else {
+          document.getElementById('modalLogType').value = isOffDay ? 'RDW' : 'OT';
+          document.getElementById('modalLogHours').value = isOffDay ? 12 : 2;
+        }
+        document.getElementById('modalBhBasis').value = isOffDay ? 'standalone' : 'rostered';
+        document.getElementById('modalLogNote').value = bhName || '';
+        document.getElementById('modalDeleteBtn').classList.add('hidden');
+      }
+
+      updateModalEstPreview();
+      document.getElementById('logModalBackdrop').classList.remove('hidden');
+    }
+
+    function closeLogModal(e) {
+      if (e && e.target !== document.getElementById('logModalBackdrop')) return;
+      document.getElementById('logModalBackdrop').classList.add('hidden');
+      activeModalDateStr = null;
+    }
+
+    function applyPreset(type, hours) {
+      document.getElementById('modalLogType').value = type;
+      document.getElementById('modalLogHours').value = hours;
+      if (activeModalDateStr) {
+        const info = getRosterInfoForUtc(utcDateFromStr(activeModalDateStr));
+        const isOffDay = info.code === 'RD' || info.code === 'SO' || info.code === 'SP_01';
+        document.getElementById('modalBhBasis').value = isOffDay ? 'standalone' : 'rostered';
+      }
+      updateModalEstPreview();
+    }
+
+    function onModalTypeChange() {
+      const type = document.getElementById('modalLogType').value;
+      const lieuHrs = Number(appState.settings.lieuDayHours) || 12;
+      if (type === 'LEAVE') {
+        document.getElementById('modalLogHours').value = 0;
+      } else if (type === 'LIEU_TAKEN') {
+        document.getElementById('modalLogHours').value = lieuHrs;
+      } else if (Number(document.getElementById('modalLogHours').value) === 0) {
+        document.getElementById('modalLogHours').value = (type === 'RDW' || type === 'BH_HROP' || type === 'BH_LROP') ? 12 : 2;
+      }
+      updateModalEstPreview();
+    }
+
+    function updateModalEstPreview() {
+      const type = document.getElementById('modalLogType').value;
+      const hours = Number(document.getElementById('modalLogHours').value) || 0;
+      const bhBasis = document.getElementById('modalBhBasis').value;
+      const isBhType = type === 'BH_HROP' || type === 'BH_LROP';
+
+      const bhBox = document.getElementById('modalBhBasisBox');
+      if (isBhType) {
+        bhBox.classList.remove('hidden');
+        const hintEl = document.getElementById('modalBhBasisHint');
+        if (type === 'BH_HROP') {
+          hintEl.textContent = bhBasis === 'rostered'
+            ? 'Your 4-weekly base salary already pays 1.0x for a rostered shift, so HROP adds +1.5x extra (= 2.5x total).'
+            : 'Working a Bank Holiday on a Rest Day adds the full 2.5x hourly rate on top of base salary.';
+        } else {
+          hintEl.textContent = bhBasis === 'rostered'
+            ? 'Base salary covers 1.0x, so LROP adds +0.5x extra (= 1.5x total) AND credits +1.0 Lieu Day to your bank.'
+            : 'Working LROP on a Rest Day adds the full 1.5x rate AND credits +1.0 Lieu Day to your bank.';
+        }
+      } else {
+        bhBox.classList.add('hidden');
+      }
+
+      const gross = calculateEntryGross({ type, hours, bhBasis });
+      const lieuHrs = Math.max(1, Number(appState.settings.lieuDayHours) || 12);
+      if (type === 'BH_LROP') {
+        const lieuEarned = (hours / lieuHrs).toFixed(1);
+        document.getElementById('modalEstValue').textContent = `+${formatGBP(gross)} & +${lieuEarned} Lieu Day`;
+      } else if (type === 'LIEU_TAKEN') {
+        const lieuUsed = (hours / lieuHrs).toFixed(1);
+        document.getElementById('modalEstValue').textContent = `-${lieuUsed} Lieu Day (Base Pay Protected)`;
+      } else {
+        document.getElementById('modalEstValue').textContent = `+${formatGBP(gross)}`;
+      }
+    }
+
+    function saveCurrentLog() {
+      if (!activeModalDateStr) return;
+      const type = document.getElementById('modalLogType').value;
+      const hours = Number(document.getElementById('modalLogHours').value) || 0;
+      const bhBasis = document.getElementById('modalBhBasis').value;
+      const note = document.getElementById('modalLogNote').value.trim();
+
+      const record = { type, hours, note };
+      if (type === 'BH_HROP' || type === 'BH_LROP') {
+        record.bhBasis = bhBasis;
+      }
+
+      appState.logs[activeModalDateStr] = record;
+      saveState();
+      closeLogModal();
+      renderRosterWeek();
+      renderPayGuesstimator();
+      showToast(type === 'BH_LROP' ? 'LROP saved & +1 Lieu Day credited!' : 'Shift entry saved locally');
+    }
+
+    function deleteCurrentLog() {
+      if (!activeModalDateStr) return;
+      delete appState.logs[activeModalDateStr];
+      saveState();
+      closeLogModal();
+      renderRosterWeek();
+      renderPayGuesstimator();
+      showToast('Entry cleared');
+    }
+
+    // =========================================================================
+    // 8. SETTINGS & BACKUP / RESTORE
+    // =========================================================================
+    function populateSettingsForm() {
+      const s = appState.settings;
+      document.getElementById('cfgCutoffDays').value = s.cutoffDays;
+      document.getElementById('cfgAnnualSalary').value = s.annualSalary;
+      document.getElementById('cfgContractHours').value = s.contractHours;
+      document.getElementById('cfgFlexPct').value = s.flexPct;
+      document.getElementById('cfgRdwMult').value = s.rdwMult;
+      document.getElementById('cfgOtMult').value = s.otMult;
+      document.getElementById('cfgNightPct').value = s.nightPct;
+      document.getElementById('cfgStartingLieuDays').value = s.startingLieuDays;
+      document.getElementById('cfgLieuDayHours').value = s.lieuDayHours;
+      document.getElementById('cfgFlexInHourly').checked = !!s.flexInHourly;
+      document.getElementById('cfgPensionPct').value = s.pensionPct;
+      document.getElementById('cfgOtherDed').value = s.otherDed;
+      document.getElementById('cfgTaxMode').value = s.taxMode;
+
+      const isOps = s.payrollTrack === 'operations';
+      document.getElementById('setTrackMaintBtn').className = `p-3 rounded-xl border text-left transition ${
+        !isOps ? 'bg-amber-500/15 border-amber-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-400'
+      }`;
+      document.getElementById('setTrackOpsBtn').className = `p-3 rounded-xl border text-left transition ${
+        isOps ? 'bg-teal-500/15 border-teal-500 text-white' : 'bg-slate-950 border-slate-800 text-slate-400'
+      }`;
+    }
+
+    function saveSettingsFromForm() {
+      appState.settings.cutoffDays = Math.max(0, Math.min(27, Number(document.getElementById('cfgCutoffDays').value) || 0));
+      appState.settings.annualSalary = Math.max(0, Number(document.getElementById('cfgAnnualSalary').value) || 0);
+      appState.settings.contractHours = Math.max(1, Number(document.getElementById('cfgContractHours').value) || 35);
+      appState.settings.flexPct = Math.max(0, Number(document.getElementById('cfgFlexPct').value) || 0);
+      appState.settings.rdwMult = Math.max(1, Number(document.getElementById('cfgRdwMult').value) || 1.5);
+      appState.settings.otMult = Math.max(1, Number(document.getElementById('cfgOtMult').value) || 1.25);
+      appState.settings.nightPct = Math.max(0, Number(document.getElementById('cfgNightPct').value) || 0);
+      appState.settings.startingLieuDays = Number(document.getElementById('cfgStartingLieuDays').value) || 0;
+      appState.settings.lieuDayHours = Math.max(1, Number(document.getElementById('cfgLieuDayHours').value) || 12);
+      appState.settings.flexInHourly = document.getElementById('cfgFlexInHourly').checked;
+      appState.settings.pensionPct = Math.max(0, Number(document.getElementById('cfgPensionPct').value) || 0);
